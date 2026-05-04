@@ -1,5 +1,8 @@
 'use client'
+import Link from 'next/link'
 import { Bell, Menu, Search } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import api from '@/lib/api'
 
 interface TopBarProps {
   onMenuClick: () => void
@@ -7,7 +10,19 @@ interface TopBarProps {
   user: { full_name: string; is_verified?: boolean } | null
 }
 
+function useUnreadCount() {
+  return useQuery<{ count: number }>({
+    queryKey: ['notifications', 'unread-count'],
+    queryFn: () => api.get('/api/notifications/unread-count/').then(r => r.data),
+    refetchInterval: 30_000,
+    staleTime: 20_000,
+  })
+}
+
 export function TopBar({ onMenuClick, title = 'Tableau de bord', user }: TopBarProps) {
+  const { data: unread } = useUnreadCount()
+  const count = unread?.count ?? 0
+
   return (
     <header className="sticky top-0 z-10 bg-white/80 backdrop-blur-md border-b border-gray-100 h-16 flex items-center gap-4 px-4 lg:px-6">
       <button
@@ -34,11 +49,16 @@ export function TopBar({ onMenuClick, title = 'Tableau de bord', user }: TopBarP
       </div>
 
       <div className="flex items-center gap-1.5 ml-auto">
-        {/* Notifications */}
-        <button className="relative p-2.5 rounded-xl text-gray-500 hover:bg-gray-100 transition">
+        {/* Notifications bell */}
+        <Link
+          href="/notifications"
+          className="relative p-2.5 rounded-xl text-gray-500 hover:bg-gray-100 transition"
+        >
           <Bell size={19} />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-ci-orange rounded-full ring-2 ring-white" />
-        </button>
+          {count > 0 && (
+            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-ci-orange rounded-full ring-2 ring-white" />
+          )}
+        </Link>
 
         {/* Divider */}
         <div className="w-px h-6 bg-gray-200 mx-1" />

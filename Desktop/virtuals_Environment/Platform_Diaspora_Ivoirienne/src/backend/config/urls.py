@@ -17,4 +17,8 @@ urlpatterns = [
     path('api/messaging/', include('apps.messaging.urls')),
     path('api/help/', include('apps.help.urls')),
     path('api/ads/', include('apps.ads.urls')),
+    path('api/notifications/', include('apps.notifications.urls')),
+    path('api/tontine/', include('apps.tontine.urls')),
+    path('api/solidarity/', include('apps.solidarity.urls')),
+    path('api/mentorship/', include('apps.mentorship.urls')),
 ]

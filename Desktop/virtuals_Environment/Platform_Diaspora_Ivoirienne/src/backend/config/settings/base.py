@@ -50,6 +50,10 @@ LOCAL_APPS = [
     'apps.messaging',
     'apps.help',
     'apps.ads',
+    'apps.notifications',
+    'apps.tontine',
+    'apps.solidarity',
+    'apps.mentorship',
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -144,7 +148,10 @@ cloudinary.config(
     api_secret=env('CLOUDINARY_API_SECRET', default=''),
     secure=True,
 )
-DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
+STORAGES = {
+    'default': {'BACKEND': 'cloudinary_storage.storage.MediaCloudinaryStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+}
 
 # ─── Redis / Channels ─────────────────────────────────────
 CHANNEL_LAYERS = {

@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   Home, Users, Calendar, Briefcase, ShoppingBag, Newspaper,
-  Plane, Building2, Heart, MessageCircle, User, Settings, X, LogOut,
+  Plane, Building2, MessageCircle, User, Settings, X, LogOut,
+  Coins, HandHeart, GraduationCap,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -16,8 +17,10 @@ const mainNav = [
   { href: '/news', icon: Newspaper, label: 'Actualités' },
   { href: '/immigration', icon: Plane, label: 'Immigration' },
   { href: '/associations', icon: Building2, label: 'Associations' },
-  { href: '/help', icon: Heart, label: 'Aide & Solidarité' },
-  { href: '/messaging', icon: MessageCircle, label: 'Messagerie', badge: 3 },
+  { href: '/messaging', icon: MessageCircle, label: 'Messagerie' },
+  { href: '/tontines', icon: Coins, label: 'Tontines' },
+  { href: '/solidarity', icon: HandHeart, label: 'Solidarité' },
+  { href: '/mentorship', icon: GraduationCap, label: 'Mentorat' },
 ]
 
 const bottomNav = [
@@ -71,7 +74,7 @@ export function Sidebar({ isOpen, onClose, user, onLogout }: SidebarProps) {
         {/* Navigation */}
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
           {mainNav.map((item) => {
-            const active = pathname === item.href
+            const active = pathname === item.href || pathname.startsWith(item.href + '/')
             return (
               <Link
                 key={item.href}
@@ -89,11 +92,6 @@ export function Sidebar({ isOpen, onClose, user, onLogout }: SidebarProps) {
                   className={active ? 'text-ci-orange' : 'text-gray-400 group-hover:text-gray-600'}
                 />
                 <span className="flex-1">{item.label}</span>
-                {item.badge && (
-                  <span className="bg-ci-orange text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center leading-tight">
-                    {item.badge}
-                  </span>
-                )}
               </Link>
             )
           })}
