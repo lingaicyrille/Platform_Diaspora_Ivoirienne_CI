@@ -1,3 +1,4 @@
+from django.db.models import Q
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
@@ -46,14 +47,10 @@ class MentorshipRequestViewSet(viewsets.ModelViewSet):
         user = self.request.user
         return (
             MentorshipRequest.objects
-            .filter(mentee=user)
+            .filter(Q(mentee=user) | Q(mentor_profile__mentor=user))
             .select_related('mentee', 'mentor_profile__mentor')
             .prefetch_related('sessions')
-        ) | (
-            MentorshipRequest.objects
-            .filter(mentor_profile__mentor=user)
-            .select_related('mentee', 'mentor_profile__mentor')
-            .prefetch_related('sessions')
+            .distinct()
         )
 
     def perform_create(self, serializer):
