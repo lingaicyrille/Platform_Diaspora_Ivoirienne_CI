@@ -2,6 +2,10 @@ from .base import *  # noqa: F401, F403
 
 DEBUG = False
 
+# Require ALLOWED_HOSTS to be explicitly set in production; the base.py
+# default (['localhost', '127.0.0.1']) would silently reject all real traffic.
+ALLOWED_HOSTS = env.list('ALLOWED_HOSTS')
+
 # ─── Security ─────────────────────────────────────────────
 # When running behind nginx, nginx terminates TLS and forwards X-Forwarded-Proto
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
