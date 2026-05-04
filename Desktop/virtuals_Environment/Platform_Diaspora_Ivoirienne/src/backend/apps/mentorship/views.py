@@ -44,6 +44,8 @@ class MentorshipRequestViewSet(viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'delete', 'head', 'options']
 
     def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False):
+            return MentorshipRequest.objects.none()
         user = self.request.user
         return (
             MentorshipRequest.objects

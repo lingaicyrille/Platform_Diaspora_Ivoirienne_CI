@@ -16,6 +16,7 @@ RUN pip install --upgrade pip setuptools wheel && \
 
 COPY . .
 COPY entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
+COPY entrypoint.prod.sh /entrypoint.prod.sh
+RUN chmod +x /entrypoint.sh /entrypoint.prod.sh
 
 EXPOSE 8000
