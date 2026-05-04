@@ -9,7 +9,8 @@ def health_check(request):
 
     # Database
     try:
-        connection.ensure_connection()
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
         checks['database'] = 'ok'
     except OperationalError as exc:
         checks['database'] = f'error: {exc}'
