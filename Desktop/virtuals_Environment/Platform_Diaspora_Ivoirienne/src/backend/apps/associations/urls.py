@@ -1,6 +1,8 @@
-from django.urls import path
-from .views import AssociationsStatusView
+from rest_framework.routers import DefaultRouter
+from .views import AssociationViewSet, AssociationMemberViewSet
 
-urlpatterns = [
-    path('', AssociationsStatusView.as_view(), name='associations-status'),
-]
+router = DefaultRouter()
+router.register(r'associations', AssociationViewSet, basename='association')
+router.register(r'members', AssociationMemberViewSet, basename='associationmember')
+
+urlpatterns = router.urls

@@ -1,6 +1,6 @@
 'use client'
-import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useQuery } from '@tanstack/react-query'
 import {
   Users, Calendar, Briefcase, MessageCircle, TrendingUp,
   MapPin, Globe, ArrowRight, Bell, Flame, Star, Clock,
@@ -8,9 +8,12 @@ import {
 import { AppLayout } from '@/components/layout/app-layout'
 import { StatCard } from '@/components/ui/stat-card'
 import { Badge } from '@/components/ui/badge'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import api from '@/lib/api'
+import { useAuthStore, type UserProfile } from '@/store/auth-store'
 
-// ─── Mock data (replaced by real API calls as modules are built) ────────────
+// ─── Static mock data for modules not yet built ──────────────────────────────
 
 const mockActivity = [
   { id: 1, type: 'member', text: 'Kouamé Diallo a rejoint la communauté depuis Toronto', time: 'Il y a 5 min', icon: Users, color: 'bg-blue-50 text-blue-500' },
@@ -42,38 +45,50 @@ const quickLinks = [
   { href: '/messaging', icon: MessageCircle, label: 'Messagerie', desc: '3 messages non lus', color: 'text-indigo-500', bg: 'bg-indigo-50', border: 'hover:border-indigo-200' },
 ]
 
-// ─── Page ────────────────────────────────────────────────
+// ─── Skeleton for the welcome banner ─────────────────────────────────────────
 
-interface UserProfile {
-  id: number
-  full_name: string
-  first_name: string
-  email: string
-  country_of_residence: string
-  continent: string
-  city: string
-  is_verified: boolean
-  trust_score: number
+function WelcomeSkeleton() {
+  return (
+    <div className="bg-[#0D1117] rounded-2xl p-6 space-y-3">
+      <Skeleton className="h-4 w-32 bg-white/10" />
+      <Skeleton className="h-7 w-48 bg-white/10" />
+      <Skeleton className="h-4 w-40 bg-white/10" />
+    </div>
+  )
 }
+
+// ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function DashboardPage() {
   const router = useRouter()
-  const [user, setUser] = useState<UserProfile | null>(null)
+  const { clearAuth, user: cachedUser, setAuth, getRefreshToken } = useAuthStore()
 
-  useEffect(() => {
-    const token = localStorage.getItem('access')
-    if (!token) { router.push('/auth/login'); return }
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/users/me/`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then(r => { if (!r.ok) throw new Error(); return r.json() })
-      .then(setUser)
-      .catch(() => { localStorage.clear(); router.push('/auth/login') })
-  }, [router])
+  const { data: user, isLoading, isError } = useQuery<UserProfile>({
+    queryKey: ['me'],
+    queryFn: async () => {
+      const { data } = await api.get('/users/me/')
+      return data
+    },
+    initialData: cachedUser ?? undefined,
+    // Redirect to login if we have no refresh cookie (definitely unauthenticated)
+    enabled: typeof window === 'undefined' || !!getRefreshToken() || !!cachedUser,
+  })
 
-  const handleLogout = () => { localStorage.clear(); router.push('/') }
+  // The api interceptor handles 401 → refresh → redirect automatically.
+  // This covers the case where the query is disabled (no cookie, no cached user).
+  if (!isLoading && !user && typeof window !== 'undefined') {
+    if (!getRefreshToken() && !cachedUser) {
+      router.push('/auth/login')
+      return null
+    }
+  }
 
-  if (!user) {
+  const handleLogout = () => {
+    clearAuth()
+    router.push('/')
+  }
+
+  if (isLoading && !user) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="flex flex-col items-center gap-3">
@@ -84,42 +99,56 @@ export default function DashboardPage() {
     )
   }
 
+  if (isError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center space-y-3">
+          <p className="text-gray-600">Impossible de charger votre profil.</p>
+          <button onClick={() => router.push('/auth/login')}
+            className="text-ci-orange font-semibold hover:underline text-sm">
+            Se reconnecter
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <AppLayout title="Tableau de bord" user={user} onLogout={handleLogout}>
+    <AppLayout title="Tableau de bord" user={user!} onLogout={handleLogout}>
       <div className="p-6 max-w-7xl mx-auto space-y-6">
 
         {/* ── Welcome banner ── */}
-        <div className="relative bg-gradient-to-br from-[#0D1117] to-[#1a1a2e] rounded-2xl p-6 overflow-hidden">
-          <div className="absolute top-0 right-0 w-80 h-full bg-gradient-to-l from-ci-orange/10 to-transparent pointer-events-none" />
-          <div className="absolute -bottom-8 -right-8 w-40 h-40 bg-ci-orange/15 rounded-full blur-3xl pointer-events-none" />
-          <div className="relative">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-white/50 text-sm mb-1">Bienvenue de retour 👋</p>
-                <h2 className="text-2xl font-black text-white mb-1">{user.first_name} !</h2>
-                <div className="flex items-center gap-2 text-white/60 text-sm">
-                  {user.city || user.country_of_residence ? (
-                    <>
-                      <MapPin size={13} />
-                      <span>{[user.city, user.country_of_residence].filter(Boolean).join(', ')}</span>
-                    </>
-                  ) : (
-                    <span>Complétez votre profil pour apparaître sur la carte</span>
-                  )}
+        {isLoading ? <WelcomeSkeleton /> : (
+          <div className="relative bg-gradient-to-br from-[#0D1117] to-[#1a1a2e] rounded-2xl p-6 overflow-hidden">
+            <div className="absolute top-0 right-0 w-80 h-full bg-gradient-to-l from-ci-orange/10 to-transparent pointer-events-none" />
+            <div className="absolute -bottom-8 -right-8 w-40 h-40 bg-ci-orange/15 rounded-full blur-3xl pointer-events-none" />
+            <div className="relative">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-white/50 text-sm mb-1">Bienvenue de retour 👋</p>
+                  <h2 className="text-2xl font-black text-white mb-1">{user!.first_name} !</h2>
+                  <div className="flex items-center gap-2 text-white/60 text-sm">
+                    {user!.city || user!.country_of_residence ? (
+                      <>
+                        <MapPin size={13} />
+                        <span>{[user!.city, user!.country_of_residence].filter(Boolean).join(', ')}</span>
+                      </>
+                    ) : (
+                      <span>Complétez votre profil pour apparaître sur la carte</span>
+                    )}
+                  </div>
                 </div>
-              </div>
-              <div className="flex flex-col items-end gap-2">
-                {user.is_verified && (
-                  <Badge variant="green">✓ Vérifié</Badge>
-                )}
-                <div className="flex items-center gap-1.5 bg-white/8 px-3 py-1.5 rounded-xl">
-                  <Star size={13} className="text-amber-400 fill-amber-400" />
-                  <span className="text-white text-sm font-bold">Score {user.trust_score}</span>
+                <div className="flex flex-col items-end gap-2">
+                  {user!.is_verified && <Badge variant="green">✓ Vérifié</Badge>}
+                  <div className="flex items-center gap-1.5 bg-white/8 px-3 py-1.5 rounded-xl">
+                    <Star size={13} className="text-amber-400 fill-amber-400" />
+                    <span className="text-white text-sm font-bold">Score {user!.trust_score}</span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* ── Stats row ── */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -152,7 +181,7 @@ export default function DashboardPage() {
         {/* ── Main grid ── */}
         <div className="grid lg:grid-cols-5 gap-5">
 
-          {/* Activity feed — 3 cols */}
+          {/* Activity feed */}
           <div className="lg:col-span-3 bg-white rounded-2xl shadow-card overflow-hidden">
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-50">
               <h3 className="font-bold text-gray-900 text-sm flex items-center gap-2">
@@ -179,7 +208,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Right column — 2 cols */}
+          {/* Right column */}
           <div className="lg:col-span-2 space-y-5">
 
             {/* Upcoming events */}
@@ -215,7 +244,7 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Members nearby */}
+            {/* Popular members */}
             <div className="bg-white rounded-2xl shadow-card overflow-hidden">
               <div className="flex items-center justify-between px-5 py-4 border-b border-gray-50">
                 <h3 className="font-bold text-gray-900 text-sm flex items-center gap-2">

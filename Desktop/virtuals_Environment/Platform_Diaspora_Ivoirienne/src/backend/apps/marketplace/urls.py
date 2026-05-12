@@ -1,6 +1,9 @@
-from django.urls import path
-from .views import MarketplaceStatusView
+from rest_framework.routers import DefaultRouter
 
-urlpatterns = [
-    path('', MarketplaceStatusView.as_view(), name='marketplace-status'),
-]
+from .views import ListingViewSet, OfferViewSet
+
+router = DefaultRouter()
+router.register(r'listings', ListingViewSet, basename='listing')
+router.register(r'offers', OfferViewSet, basename='offer')
+
+urlpatterns = router.urls

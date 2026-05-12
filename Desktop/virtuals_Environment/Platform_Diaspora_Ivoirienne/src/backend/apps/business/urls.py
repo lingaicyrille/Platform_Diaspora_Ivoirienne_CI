@@ -1,6 +1,9 @@
-from django.urls import path
-from .views import BusinessStatusView
+from rest_framework.routers import DefaultRouter
 
-urlpatterns = [
-    path('', BusinessStatusView.as_view(), name='business-status'),
-]
+from .views import BusinessViewSet, ReviewViewSet
+
+router = DefaultRouter()
+router.register(r'businesses', BusinessViewSet, basename='business')
+router.register(r'reviews', ReviewViewSet, basename='review')
+
+urlpatterns = router.urls

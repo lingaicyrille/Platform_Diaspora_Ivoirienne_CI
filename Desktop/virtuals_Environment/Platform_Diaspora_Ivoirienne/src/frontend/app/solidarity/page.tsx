@@ -7,7 +7,7 @@ import { AppLayout } from '@/components/layout/app-layout'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import api from '@/lib/api'
-import { useAuthStore } from '@/lib/auth-store'
+import { useAuthStore } from '@/store/auth-store'
 
 interface SolidarityFund {
   id: number

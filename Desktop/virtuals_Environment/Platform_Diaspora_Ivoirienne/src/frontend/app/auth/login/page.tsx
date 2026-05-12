@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, Eye, EyeOff, Users, Calendar, Briefcase } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import api from '@/lib/api'
+import { useAuthStore } from '@/store/auth-store'
 
 const highlights = [
   { icon: Users, text: '15 000+ membres dans 52 pays' },
@@ -13,6 +15,7 @@ const highlights = [
 
 export default function LoginPage() {
   const router = useRouter()
+  const setAuth = useAuthStore((s) => s.setAuth)
   const [form, setForm] = useState({ email: '', password: '' })
   const [showPwd, setShowPwd] = useState(false)
   const [error, setError] = useState('')
@@ -23,18 +26,14 @@ export default function LoginPage() {
     setLoading(true)
     setError('')
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/users/login/`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.detail || 'Identifiants invalides.')
-      localStorage.setItem('access', data.access)
-      localStorage.setItem('refresh', data.refresh)
+      const { data } = await api.post('/users/login/', form)
+      setAuth(data.access, data.refresh, data.user)
       router.push('/dashboard')
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Une erreur est survenue.')
+      const msg =
+        (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ||
+        'Identifiants invalides.'
+      setError(msg)
     } finally {
       setLoading(false)
     }
@@ -45,11 +44,9 @@ export default function LoginPage() {
 
       {/* ── Left brand panel ── */}
       <div className="hidden lg:flex lg:w-1/2 bg-[#0D1117] flex-col justify-between p-12 relative overflow-hidden">
-        {/* Glow */}
         <div className="absolute top-1/4 left-1/4 w-80 h-80 bg-ci-orange/20 rounded-full blur-[80px] pointer-events-none" />
         <div className="absolute bottom-1/4 right-1/4 w-64 h-64 bg-ci-green/15 rounded-full blur-[70px] pointer-events-none" />
 
-        {/* Logo */}
         <Link href="/" className="relative flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-ci flex items-center justify-center shadow-orange">
             <span className="text-white font-black">P</span>
@@ -57,7 +54,6 @@ export default function LoginPage() {
           <span className="text-white font-black text-xl">PDI</span>
         </Link>
 
-        {/* Center copy */}
         <div className="relative">
           <h2 className="text-4xl font-black text-white leading-tight mb-6">
             Bon retour dans<br />
@@ -78,7 +74,6 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Bottom flag strip */}
         <div className="relative flex gap-0 rounded-full overflow-hidden w-16 h-2 opacity-60">
           <div className="flex-1 bg-ci-orange" />
           <div className="flex-1 bg-white" />
@@ -90,7 +85,6 @@ export default function LoginPage() {
       <div className="flex-1 flex flex-col items-center justify-center bg-white px-6 py-12">
         <div className="w-full max-w-md">
 
-          {/* Mobile logo */}
           <div className="lg:hidden flex justify-center mb-8">
             <Link href="/" className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-gradient-ci flex items-center justify-center">
@@ -111,11 +105,11 @@ export default function LoginPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form noValidate onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Adresse email</label>
+              <label htmlFor="email" className="block text-sm font-semibold text-gray-700 mb-1.5">Adresse email</label>
               <input
-                type="email" required autoFocus value={form.email}
+                id="email" type="email" required autoFocus value={form.email}
                 onChange={e => setForm({ ...form, email: e.target.value })}
                 className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm
                            focus:outline-none focus:ring-2 focus:ring-ci-orange/20 focus:border-ci-orange
@@ -126,19 +120,20 @@ export default function LoginPage() {
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-sm font-semibold text-gray-700">Mot de passe</label>
+                <label htmlFor="password" className="text-sm font-semibold text-gray-700">Mot de passe</label>
                 <a href="#" className="text-xs text-ci-orange hover:underline">Mot de passe oublié ?</a>
               </div>
               <div className="relative">
                 <input
-                  type={showPwd ? 'text' : 'password'} required value={form.password}
+                  id="password" type={showPwd ? 'text' : 'password'} required value={form.password}
                   onChange={e => setForm({ ...form, password: e.target.value })}
                   className="w-full px-4 py-3 pr-11 border border-gray-200 rounded-xl text-sm
                              focus:outline-none focus:ring-2 focus:ring-ci-orange/20 focus:border-ci-orange
                              transition-all bg-gray-50 focus:bg-white"
                   placeholder="••••••••"
                 />
-                <button type="button" onClick={() => setShowPwd(!showPwd)}
+                <button type="button" aria-label="Afficher le mot de passe"
+                  onClick={() => setShowPwd(!showPwd)}
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition">
                   {showPwd ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { ArrowRight, ArrowLeft, Eye, EyeOff, CheckCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import api from '@/lib/api'
 
 const CONTINENTS = [
   { value: 'AF', label: '🌍 Afrique' },
@@ -74,19 +75,18 @@ export default function RegisterPage() {
     setLoading(true)
     setError('')
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/users/register/`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-      })
-      const data = await res.json()
-      if (!res.ok) {
-        const msgs = Object.entries(data).map(([k, v]) => `${k}: ${(v as string[]).join(', ')}`).join(' | ')
-        throw new Error(msgs)
-      }
+      await api.post('/users/register/', form)
       router.push('/auth/login?registered=1')
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Une erreur est survenue.')
+      const data = (err as { response?: { data?: Record<string, string[]> } })?.response?.data
+      if (data) {
+        const msgs = Object.entries(data)
+          .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`)
+          .join(' | ')
+        setError(msgs)
+      } else {
+        setError('Une erreur est survenue.')
+      }
     } finally {
       setLoading(false)
     }
@@ -119,7 +119,6 @@ export default function RegisterPage() {
             Créez votre profil et rejoignez des milliers d'Ivoiriens à travers le monde.
           </p>
 
-          {/* Step progress visual */}
           <div className="space-y-3">
             {STEPS.map((s, i) => (
               <div key={s} className={cn(
@@ -149,7 +148,6 @@ export default function RegisterPage() {
       <div className="flex-1 flex flex-col items-center justify-center bg-white px-6 py-12">
         <div className="w-full max-w-md">
 
-          {/* Mobile logo */}
           <div className="lg:hidden flex justify-center mb-8">
             <Link href="/" className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-gradient-ci flex items-center justify-center">
@@ -159,7 +157,6 @@ export default function RegisterPage() {
             </Link>
           </div>
 
-          {/* Step indicator (mobile) */}
           <div className="flex gap-1.5 mb-6 lg:hidden">
             {STEPS.map((_, i) => (
               <div key={i} className={cn(
@@ -181,31 +178,32 @@ export default function RegisterPage() {
           </div>
 
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-600 rounded-xl p-3.5 mb-5 text-sm">
+            <div role="alert" className="bg-red-50 border border-red-200 text-red-600 rounded-xl p-3.5 mb-5 text-sm">
               ⚠ {error}
             </div>
           )}
 
-          <form onSubmit={step < 2 ? (e) => { e.preventDefault(); next() } : handleSubmit} className="space-y-4">
+          <form noValidate onSubmit={step < 2 ? (e) => { e.preventDefault(); next() } : handleSubmit} className="space-y-4">
 
             {/* Step 0: Identity */}
             {step === 0 && (
               <>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className={labelClass}>Prénom *</label>
-                    <input type="text" required autoFocus value={form.first_name}
+                    <label htmlFor="first_name" className={labelClass}>Prénom *</label>
+                    <input id="first_name" type="text" required autoFocus value={form.first_name}
                       onChange={e => set('first_name', e.target.value)} className={inputClass} />
                   </div>
                   <div>
-                    <label className={labelClass}>Nom *</label>
-                    <input type="text" required value={form.last_name}
+                    <label htmlFor="last_name" className={labelClass}>Nom *</label>
+                    <input id="last_name" type="text" required value={form.last_name}
                       onChange={e => set('last_name', e.target.value)} className={inputClass} />
                   </div>
                 </div>
                 <div>
-                  <label className={labelClass}>Langue préférée</label>
-                  <select value={form.preferred_language} onChange={e => set('preferred_language', e.target.value)} className={inputClass}>
+                  <label htmlFor="preferred_language" className={labelClass}>Langue préférée</label>
+                  <select id="preferred_language" value={form.preferred_language}
+                    onChange={e => set('preferred_language', e.target.value)} className={inputClass}>
                     {LANGUAGES.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
                   </select>
                 </div>
@@ -216,20 +214,22 @@ export default function RegisterPage() {
             {step === 1 && (
               <>
                 <div>
-                  <label className={labelClass}>Continent</label>
-                  <select value={form.continent} onChange={e => set('continent', e.target.value)} className={inputClass}>
+                  <label htmlFor="continent" className={labelClass}>Continent</label>
+                  <select id="continent" value={form.continent}
+                    onChange={e => set('continent', e.target.value)} className={inputClass}>
                     <option value="">Sélectionner un continent...</option>
                     {CONTINENTS.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className={labelClass}>Pays de résidence</label>
-                  <input type="text" value={form.country_of_residence} placeholder="Ex: France, Canada, Belgique..."
+                  <label htmlFor="country_of_residence" className={labelClass}>Pays de résidence</label>
+                  <input id="country_of_residence" type="text" value={form.country_of_residence}
+                    placeholder="Ex: France, Canada, Belgique..."
                     onChange={e => set('country_of_residence', e.target.value)} className={inputClass} />
                 </div>
                 <div>
-                  <label className={labelClass}>Ville</label>
-                  <input type="text" value={form.city} placeholder="Ex: Paris, Montréal..."
+                  <label htmlFor="city" className={labelClass}>Ville</label>
+                  <input id="city" type="text" value={form.city} placeholder="Ex: Paris, Montréal..."
                     onChange={e => set('city', e.target.value)} className={inputClass} />
                 </div>
               </>
@@ -239,31 +239,32 @@ export default function RegisterPage() {
             {step === 2 && (
               <>
                 <div>
-                  <label className={labelClass}>Adresse email *</label>
-                  <input type="email" required autoFocus value={form.email} placeholder="votre@email.com"
+                  <label htmlFor="email" className={labelClass}>Adresse email *</label>
+                  <input id="email" type="email" required autoFocus value={form.email}
+                    placeholder="votre@email.com"
                     onChange={e => set('email', e.target.value)} className={inputClass} />
                 </div>
                 <div>
-                  <label className={labelClass}>Mot de passe *</label>
+                  <label htmlFor="password" className={labelClass}>Mot de passe *</label>
                   <div className="relative">
-                    <input type={showPwd ? 'text' : 'password'} required value={form.password}
+                    <input id="password" type={showPwd ? 'text' : 'password'} required value={form.password}
                       placeholder="Minimum 8 caractères"
                       onChange={e => set('password', e.target.value)} className={cn(inputClass, 'pr-11')} />
-                    <button type="button" onClick={() => setShowPwd(!showPwd)}
+                    <button type="button" aria-label="Afficher le mot de passe"
+                      onClick={() => setShowPwd(!showPwd)}
                       className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                       {showPwd ? <EyeOff size={17} /> : <Eye size={17} />}
                     </button>
                   </div>
                 </div>
                 <div>
-                  <label className={labelClass}>Confirmer le mot de passe *</label>
-                  <input type="password" required value={form.password_confirm}
+                  <label htmlFor="password_confirm" className={labelClass}>Confirmer le mot de passe *</label>
+                  <input id="password_confirm" type="password" required value={form.password_confirm}
                     onChange={e => set('password_confirm', e.target.value)} className={inputClass} />
                 </div>
               </>
             )}
 
-            {/* Navigation buttons */}
             <div className="flex gap-3 pt-2">
               {step > 0 && (
                 <Button type="button" variant="ghost" onClick={back} className="flex-1 py-3">

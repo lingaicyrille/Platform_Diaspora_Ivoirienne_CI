@@ -1,6 +1,9 @@
-from django.urls import path
-from .views import MessagingStatusView
+from rest_framework.routers import DefaultRouter
 
-urlpatterns = [
-    path('', MessagingStatusView.as_view(), name='messaging-status'),
-]
+from .views import ConversationViewSet, MessageViewSet
+
+router = DefaultRouter()
+router.register(r'conversations', ConversationViewSet, basename='conversation')
+router.register(r'messages', MessageViewSet, basename='message')
+
+urlpatterns = router.urls

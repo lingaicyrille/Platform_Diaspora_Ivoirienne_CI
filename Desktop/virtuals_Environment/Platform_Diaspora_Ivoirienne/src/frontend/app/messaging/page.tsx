@@ -7,7 +7,7 @@ import { AppLayout } from '@/components/layout/app-layout'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import api from '@/lib/api'
-import { useAuthStore } from '@/lib/auth-store'
+import { useAuthStore } from '@/store/auth-store'
 
 interface Participant { id: number; first_name: string; last_name: string }
 interface Message { id: number; sender: { id: number; first_name: string; last_name: string }; content: string; sent_at: string; is_read: boolean }
