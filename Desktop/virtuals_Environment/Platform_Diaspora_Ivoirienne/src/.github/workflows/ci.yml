@@ -29,13 +29,13 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run tests
-        run: pytest
+        run: pytest --tb=short -q
         env:
           DJANGO_SETTINGS_MODULE: config.settings.test
 
-  # ── Frontend — TypeScript check ─────────────────────────────────────────────
+  # ── Frontend — Jest tests + TypeScript check ────────────────────────────────
   frontend:
-    name: Frontend — TypeScript
+    name: Frontend — Jest + TypeScript
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -54,10 +54,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Run Jest tests
+        run: npm test -- --watchAll=false --passWithNoTests
+
       - name: Type check
         run: npx tsc --noEmit
 
-  # ── Docker build smoke-test (prod images) ───────────────────────────────────
+  # ── Docker build & push (main branch only) ──────────────────────────────────
   docker:
     name: Docker — build & push
     runs-on: ubuntu-latest
