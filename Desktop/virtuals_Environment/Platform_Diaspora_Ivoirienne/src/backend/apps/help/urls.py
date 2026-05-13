@@ -1,6 +1,7 @@
-from django.urls import path
-from .views import HelpStatusView
+from rest_framework.routers import DefaultRouter
+from .views import HelpRequestViewSet
 
-urlpatterns = [
-    path('', HelpStatusView.as_view(), name='help-status'),
-]
+router = DefaultRouter()
+router.register(r'requests', HelpRequestViewSet, basename='helprequest')
+
+urlpatterns = router.urls

@@ -1,6 +1,7 @@
-from django.urls import path
-from .views import AdsStatusView
+from rest_framework.routers import DefaultRouter
+from .views import AdViewSet
 
-urlpatterns = [
-    path('', AdsStatusView.as_view(), name='ads-status'),
-]
+router = DefaultRouter()
+router.register(r'ads', AdViewSet, basename='ad')
+
+urlpatterns = router.urls
