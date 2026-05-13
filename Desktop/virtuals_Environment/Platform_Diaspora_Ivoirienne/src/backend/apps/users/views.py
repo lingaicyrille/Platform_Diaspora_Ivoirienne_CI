@@ -134,7 +134,7 @@ class VerifyEmailView(APIView):
         return Response({'detail': 'Email vérifié avec succès.'})
 
 
-@extend_schema(responses=_detail_schema)
+@extend_schema(request=None, responses=_detail_schema)
 class ResendVerificationView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
