@@ -1,3 +1,4 @@
+from django.utils import timezone
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
@@ -25,14 +26,16 @@ class EventViewSet(viewsets.ModelViewSet):
         category = self.request.query_params.get('category')
         city = self.request.query_params.get('city')
         is_online = self.request.query_params.get('is_online')
+        upcoming = self.request.query_params.get('upcoming')
 
         if category:
             queryset = queryset.filter(category=category)
         if city:
             queryset = queryset.filter(city__icontains=city)
         if is_online is not None:
-            # Accept 'true'/'false' strings
             queryset = queryset.filter(is_online=is_online.lower() in ('true', '1', 'yes'))
+        if upcoming == 'true':
+            queryset = queryset.filter(start_datetime__gte=timezone.now())
         return queryset
 
     @action(detail=True, methods=['post'])

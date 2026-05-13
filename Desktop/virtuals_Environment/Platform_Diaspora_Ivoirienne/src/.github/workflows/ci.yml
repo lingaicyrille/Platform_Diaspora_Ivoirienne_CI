@@ -59,7 +59,7 @@ jobs:
 
   # ── Docker build smoke-test (prod images) ───────────────────────────────────
   docker:
-    name: Docker — build smoke test
+    name: Docker — build & push
     runs-on: ubuntu-latest
     needs: [backend, frontend]
     if: github.ref == 'refs/heads/main'
@@ -67,11 +67,35 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build backend image
-        run: docker build ./backend -t pdi-backend:ci
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build frontend image
-        run: |
-          docker build ./frontend \
-            --build-arg NEXT_PUBLIC_API_URL=http://localhost:8000/api \
-            -t pdi-frontend:ci
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push backend image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./backend
+          push: true
+          tags: |
+            lingaicyrille1/pdi-backend:latest
+            lingaicyrille1/pdi-backend:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push frontend image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./frontend
+          push: true
+          tags: |
+            lingaicyrille1/pdi-frontend:latest
+            lingaicyrille1/pdi-frontend:${{ github.sha }}
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ secrets.NEXT_PUBLIC_API_URL }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

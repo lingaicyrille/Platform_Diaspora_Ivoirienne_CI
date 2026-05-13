@@ -75,7 +75,7 @@ export default function RegisterPage() {
     setLoading(true)
     setError('')
     try {
-      await api.post('/users/register/', form)
+      await api.post('/api/users/register/', form)
       router.push('/auth/login?registered=1')
     } catch (err: unknown) {
       const data = (err as { response?: { data?: Record<string, string[]> } })?.response?.data

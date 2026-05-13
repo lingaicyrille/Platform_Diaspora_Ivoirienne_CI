@@ -26,7 +26,7 @@ export default function LoginPage() {
     setLoading(true)
     setError('')
     try {
-      const { data } = await api.post('/users/login/', form)
+      const { data } = await api.post('/api/users/login/', form)
       setAuth(data.access, data.refresh, data.user)
       router.push('/dashboard')
     } catch (err: unknown) {
@@ -121,7 +121,7 @@ export default function LoginPage() {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label htmlFor="password" className="text-sm font-semibold text-gray-700">Mot de passe</label>
-                <a href="#" className="text-xs text-ci-orange hover:underline">Mot de passe oublié ?</a>
+                <Link href="/auth/forgot-password" className="text-xs text-ci-orange hover:underline">Mot de passe oublié ?</Link>
               </div>
               <div className="relative">
                 <input
