@@ -8,12 +8,12 @@ URL = '/api/ads/ads/'
 
 def _make_ad(user, **kwargs):
     today = date.today()
+    kwargs.setdefault('placement', 'feed')
+    kwargs.setdefault('title', 'Test Ad')
     return Ad.objects.create(
         advertiser=user,
-        title='Test Ad',
         body='Body text',
         link='https://example.com',
-        placement='feed',
         start_date=today - timedelta(days=1),
         end_date=today + timedelta(days=7),
         is_active=True,
@@ -57,13 +57,13 @@ class TestAdTracking:
     def test_track_impression(self, auth_client, user):
         ad = _make_ad(user)
         res = auth_client.post(f'{URL}{ad.id}/track_impression/')
-        assert res.status_code == 200
+        assert res.status_code == 204
         ad.refresh_from_db()
         assert ad.impressions == 1
 
     def test_track_click(self, auth_client, user):
         ad = _make_ad(user)
         res = auth_client.post(f'{URL}{ad.id}/track_click/')
-        assert res.status_code == 200
+        assert res.status_code == 204
         ad.refresh_from_db()
         assert ad.clicks == 1

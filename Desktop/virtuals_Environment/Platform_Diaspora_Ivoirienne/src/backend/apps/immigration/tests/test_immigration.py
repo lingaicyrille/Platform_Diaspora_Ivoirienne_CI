@@ -84,7 +84,7 @@ class TestImmigrationQA:
         other = UserFactory()
         country = _country()
         q = ImmigrationQuestion.objects.create(user=other, country=country, content='Question?')
-        res = auth_client.post(f'{QUESTIONS_URL}{q.id}/answer/', {'content': 'Answer!'}, format='json')
+        res = auth_client.post(f'{QUESTIONS_URL}{q.id}/answer/', {'content': 'Answer!', 'question': q.id}, format='json')
         assert res.status_code == 201
         q.refresh_from_db()
         assert q.is_answered is True

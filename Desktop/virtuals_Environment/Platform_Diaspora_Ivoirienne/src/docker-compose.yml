@@ -43,7 +43,7 @@ services:
 
   celery:
     build: ./backend
-    command: celery -A celery worker --loglevel=info --concurrency=2
+    command: celery -A config worker --loglevel=info --concurrency=2
     volumes:
       - ./backend:/app
     env_file: .env

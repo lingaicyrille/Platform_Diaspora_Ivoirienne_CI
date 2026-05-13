@@ -6,13 +6,13 @@ URL = '/api/solidarity/funds/'
 
 
 def _fund(creator, **kwargs):
+    kwargs.setdefault('category', 'medical')
+    kwargs.setdefault('status', 'active')
+    kwargs.setdefault('title', 'Test Fund')
     return SolidarityFund.objects.create(
-        title='Test Fund',
         creator=creator,
         description='Help needed',
         target_amount='1000.00',
-        category='medical',
-        status='active',
         **kwargs,
     )
 

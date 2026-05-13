@@ -2,7 +2,7 @@ import pytest
 from apps.users.tests.conftest import UserFactory
 from apps.notifications.models import Notification
 
-URL = '/api/notifications/notifications/'
+URL = '/api/notifications/'
 
 
 def _notif(recipient, **kwargs):

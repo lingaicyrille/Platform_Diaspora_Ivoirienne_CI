@@ -1,4 +1,5 @@
 import pytest
+from django.db import connection
 from apps.users.tests.conftest import UserFactory
 from apps.mentorship.models import MentorProfile, MentorshipRequest
 
@@ -7,13 +8,13 @@ REQUESTS_URL = '/api/mentorship/requests/'
 
 
 def _profile(user, **kwargs):
+    kwargs.setdefault('areas', ['career', 'immigration'])
+    kwargs.setdefault('is_available', True)
     return MentorProfile.objects.create(
         mentor=user,
         bio='Experienced professional',
-        areas=['career', 'immigration'],
         languages=['fr', 'en'],
         max_mentees=3,
-        is_available=True,
         **kwargs,
     )
 
@@ -28,6 +29,8 @@ class TestMentorProfileList:
         assert res.data['count'] >= 1
 
     def test_filter_by_area(self, auth_client):
+        if connection.vendor == 'sqlite':
+            pytest.skip('JSONField __contains lookup not supported on SQLite')
         m1 = UserFactory()
         m2 = UserFactory()
         _profile(m1, areas=['career'])
@@ -67,7 +70,7 @@ class TestMentorshipRequest:
         mentor = UserFactory()
         profile = _profile(mentor)
         res = auth_client.post(REQUESTS_URL, {
-            'mentor_profile': profile.id,
+            'mentor_profile_id': profile.id,
             'areas_requested': ['career'],
             'message': 'I need guidance on my career path.',
         }, format='json')

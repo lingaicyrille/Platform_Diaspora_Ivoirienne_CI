@@ -7,13 +7,13 @@ URL = '/api/tontine/tontines/'
 
 
 def _tontine(organizer, **kwargs):
+    kwargs.setdefault('max_members', 5)
     return Tontine.objects.create(
         name='Test Tontine',
         organizer=organizer,
         contribution_amount='50.00',
         frequency='monthly',
         start_date=date.today(),
-        max_members=5,
         **kwargs,
     )
 
@@ -66,7 +66,7 @@ class TestTontineJoinLeave:
     def test_cannot_join_full_tontine(self, auth_client, user):
         organizer = UserFactory()
         t = _tontine(organizer, max_members=1)
-        TontineMembership.objects.create(tontine=organizer.organized_tontines.first(), member=organizer, position=1)
+        TontineMembership.objects.create(tontine=t, member=organizer, position=1)
         res = auth_client.post(f'{URL}{t.id}/join/')
         assert res.status_code == 400
 
