@@ -50,7 +50,7 @@ describe('LoginPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Se connecter/ }))
 
     await waitFor(() => {
-      expect(mockedPost).toHaveBeenCalledWith('/users/login/', {
+      expect(mockedPost).toHaveBeenCalledWith('/api/users/login/', {
         email: 'k@example.com',
         password: 'password123',
       })

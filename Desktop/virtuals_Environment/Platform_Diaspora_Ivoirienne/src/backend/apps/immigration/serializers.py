@@ -1,5 +1,5 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
-
 from .models import Country, ImmigrationGuide, ImmigrationQuestion, ImmigrationAnswer
 
 
@@ -16,6 +16,7 @@ class ImmigrationGuideSerializer(serializers.ModelSerializer):
         model = ImmigrationGuide
         fields = ['id', 'country', 'country_name', 'title', 'content', 'category', 'last_updated', 'created_at']
 
+    @extend_schema_field(serializers.CharField())
     def get_country_name(self, obj):
         return obj.country.name
 
@@ -52,5 +53,6 @@ class ImmigrationQuestionSerializer(serializers.ModelSerializer):
             'answers', 'answer_count', 'created_at',
         ]
 
+    @extend_schema_field(serializers.IntegerField())
     def get_answer_count(self, obj):
         return obj.answers.count()

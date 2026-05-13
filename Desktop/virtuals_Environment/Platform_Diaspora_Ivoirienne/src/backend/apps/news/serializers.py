@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from .models import Article, Tag
 
@@ -6,6 +7,12 @@ class TagSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tag
         fields = ['id', 'name']
+
+
+class ArticleAuthorSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    first_name = serializers.CharField()
+    last_name = serializers.CharField()
 
 
 class ArticleSerializer(serializers.ModelSerializer):
@@ -25,6 +32,7 @@ class ArticleSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'author', 'published_at', 'created_at', 'updated_at']
 
+    @extend_schema_field(ArticleAuthorSerializer)
     def get_author(self, obj):
         return {
             'id': obj.author.id,

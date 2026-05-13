@@ -1,17 +1,17 @@
 from django.db.models import Avg
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
-
 from .models import Business, Review
 
 
-class AuthorSerializer(serializers.Serializer):
+class ReviewAuthorSerializer(serializers.Serializer):
     id = serializers.IntegerField(read_only=True)
     first_name = serializers.CharField(read_only=True)
     last_name = serializers.CharField(read_only=True)
 
 
 class ReviewSerializer(serializers.ModelSerializer):
-    author = AuthorSerializer(read_only=True)
+    author = ReviewAuthorSerializer(read_only=True)
 
     class Meta:
         model = Review
@@ -45,11 +45,11 @@ class BusinessSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'owner', 'is_verified', 'created_at', 'updated_at']
 
+    @extend_schema_field(serializers.FloatField())
     def get_average_rating(self, obj):
         avg = obj.reviews.aggregate(avg=Avg('rating'))['avg']
-        if avg is None:
-            return 0
-        return round(avg, 1)
+        return round(avg, 1) if avg is not None else 0.0
 
+    @extend_schema_field(serializers.IntegerField())
     def get_review_count(self, obj):
         return obj.reviews.count()

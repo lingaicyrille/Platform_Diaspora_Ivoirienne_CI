@@ -1,5 +1,5 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
-
 from .models import Tontine, TontineMembership, TontineRound, TontineContribution
 
 
@@ -38,6 +38,7 @@ class TontineRoundSerializer(serializers.ModelSerializer):
             'end_date', 'status', 'contributions', 'collected_amount',
         ]
 
+    @extend_schema_field(serializers.DecimalField(max_digits=12, decimal_places=2))
     def get_collected_amount(self, obj):
         return sum(c.amount for c in obj.contributions.all())
 
@@ -56,9 +57,11 @@ class TontineSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['organizer', 'status', 'created_at']
 
+    @extend_schema_field(serializers.IntegerField())
     def get_member_count(self, obj):
         return obj.members.count()
 
+    @extend_schema_field(serializers.BooleanField())
     def get_is_member(self, obj):
         request = self.context.get('request')
         if request and request.user.is_authenticated:

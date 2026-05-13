@@ -1,5 +1,5 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
-
 from .models import Conversation, Message
 
 
@@ -24,6 +24,7 @@ class MessageSerializer(serializers.ModelSerializer):
         model = Message
         fields = ['id', 'conversation', 'sender', 'content', 'read_by', 'sent_at', 'is_read']
 
+    @extend_schema_field(serializers.BooleanField())
     def get_is_read(self, obj):
         request = self.context.get('request')
         if request and request.user and request.user.is_authenticated:
@@ -43,12 +44,14 @@ class ConversationSerializer(serializers.ModelSerializer):
             'created_at', 'last_message', 'unread_count',
         ]
 
+    @extend_schema_field(MessageSerializer(allow_null=True))
     def get_last_message(self, obj):
         last = obj.messages.last()
         if last is None:
             return None
         return MessageSerializer(last, context=self.context).data
 
+    @extend_schema_field(serializers.IntegerField())
     def get_unread_count(self, obj):
         request = self.context.get('request')
         if request and request.user and request.user.is_authenticated:

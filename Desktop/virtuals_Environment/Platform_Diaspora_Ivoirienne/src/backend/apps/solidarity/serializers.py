@@ -1,5 +1,5 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
-
 from .models import SolidarityFund, SolidarityContribution
 
 
@@ -20,6 +20,7 @@ class SolidarityContributionSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['contributor', 'is_confirmed', 'contributed_at']
 
+    @extend_schema_field(CreatorMinimalSerializer(allow_null=True))
     def get_contributor(self, obj):
         if obj.is_anonymous:
             return {'id': None, 'first_name': 'Anonyme', 'last_name': ''}
@@ -28,9 +29,7 @@ class SolidarityContributionSerializer(serializers.ModelSerializer):
 
 class SolidarityFundSerializer(serializers.ModelSerializer):
     creator = CreatorMinimalSerializer(read_only=True)
-    collected_amount = serializers.DecimalField(
-        max_digits=12, decimal_places=2, read_only=True
-    )
+    collected_amount = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
     progress_pct = serializers.IntegerField(read_only=True)
     contributor_count = serializers.SerializerMethodField()
 
@@ -44,6 +43,7 @@ class SolidarityFundSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['creator', 'status', 'created_at']
 
+    @extend_schema_field(serializers.IntegerField())
     def get_contributor_count(self, obj):
         return obj.contributions.filter(is_confirmed=True).count()
 

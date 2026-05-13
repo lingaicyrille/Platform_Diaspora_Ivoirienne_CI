@@ -1,5 +1,12 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from .models import Ad
+
+
+class AdvertiserSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    first_name = serializers.CharField()
+    last_name = serializers.CharField()
 
 
 class AdSerializer(serializers.ModelSerializer):
@@ -14,6 +21,7 @@ class AdSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'impressions', 'clicks', 'advertiser', 'created_at']
 
+    @extend_schema_field(AdvertiserSerializer)
     def get_advertiser(self, obj):
         return {
             'id': obj.advertiser.id,

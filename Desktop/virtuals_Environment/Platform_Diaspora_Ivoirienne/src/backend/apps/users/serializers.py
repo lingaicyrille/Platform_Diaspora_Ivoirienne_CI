@@ -1,10 +1,15 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from .models import User
 
 
 class UserSerializer(serializers.ModelSerializer):
-    full_name = serializers.ReadOnlyField()
+    full_name = serializers.SerializerMethodField()
+
+    @extend_schema_field(serializers.CharField())
+    def get_full_name(self, obj):
+        return obj.full_name
 
     class Meta:
         model = User

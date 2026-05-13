@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from .models import Event, RSVP, RSVPStatus
 
@@ -24,9 +25,11 @@ class EventSerializer(serializers.ModelSerializer):
             'created_at', 'updated_at',
         ]
 
+    @extend_schema_field(serializers.IntegerField())
     def get_attendee_count(self, obj):
         return obj.rsvps.filter(status=RSVPStatus.GOING).count()
 
+    @extend_schema_field(serializers.CharField(allow_null=True))
     def get_user_rsvp_status(self, obj):
         request = self.context.get('request')
         if request and request.user and request.user.is_authenticated:

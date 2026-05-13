@@ -3,9 +3,9 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.core.mail import send_mail
 from django.utils import timezone
-from rest_framework import generics, permissions, status
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import generics, permissions, serializers as drf_serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
@@ -19,35 +19,13 @@ TOKEN_EXPIRY_HOURS = 24
 
 
 def _send_verification_email(user, token_obj):
-    link = f"{settings.FRONTEND_URL}/auth/verify-email?token={token_obj.token}"
-    send_mail(
-        subject="Vérifiez votre adresse email — Diaspora Ivoirienne",
-        message=(
-            f"Bonjour {user.first_name},\n\n"
-            f"Cliquez sur le lien ci-dessous pour vérifier votre adresse email :\n{link}\n\n"
-            f"Ce lien expire dans {TOKEN_EXPIRY_HOURS} heures.\n\n"
-            "L'équipe Diaspora Ivoirienne"
-        ),
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=[user.email],
-        fail_silently=True,
-    )
+    from .tasks import send_verification_email_task
+    send_verification_email_task.delay(user.email, user.first_name, str(token_obj.token))
 
 
 def _send_password_reset_email(user, token_obj):
-    link = f"{settings.FRONTEND_URL}/auth/reset-password?token={token_obj.token}"
-    send_mail(
-        subject="Réinitialisation de mot de passe — Diaspora Ivoirienne",
-        message=(
-            f"Bonjour {user.first_name},\n\n"
-            f"Cliquez sur le lien ci-dessous pour réinitialiser votre mot de passe :\n{link}\n\n"
-            f"Ce lien expire dans {TOKEN_EXPIRY_HOURS} heures. Si vous n'avez pas fait cette demande, ignorez cet email.\n\n"
-            "L'équipe Diaspora Ivoirienne"
-        ),
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=[user.email],
-        fail_silently=True,
-    )
+    from .tasks import send_password_reset_email_task
+    send_password_reset_email_task.delay(user.email, user.first_name, str(token_obj.token))
 
 
 class RegisterView(generics.CreateAPIView):
@@ -94,6 +72,16 @@ class UserListView(generics.ListAPIView):
         return qs
 
 
+_detail_schema = inline_serializer(name='DetailResponse', fields={'detail': drf_serializers.CharField()})
+_stats_schema = inline_serializer(name='DashboardStats', fields={
+    'members': drf_serializers.IntegerField(),
+    'upcoming_events': drf_serializers.IntegerField(),
+    'active_businesses': drf_serializers.IntegerField(),
+    'unread_notifications': drf_serializers.IntegerField(),
+})
+
+
+@extend_schema(responses=_stats_schema)
 class DashboardStatsView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -121,6 +109,7 @@ class DashboardStatsView(APIView):
         })
 
 
+@extend_schema(responses=_detail_schema)
 class VerifyEmailView(APIView):
     permission_classes = [permissions.AllowAny]
 
@@ -145,6 +134,7 @@ class VerifyEmailView(APIView):
         return Response({'detail': 'Email vérifié avec succès.'})
 
 
+@extend_schema(responses=_detail_schema)
 class ResendVerificationView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -157,6 +147,10 @@ class ResendVerificationView(APIView):
         return Response({'detail': 'Email de vérification envoyé.'})
 
 
+@extend_schema(
+    request=inline_serializer(name='PasswordResetRequest', fields={'email': drf_serializers.EmailField()}),
+    responses=_detail_schema,
+)
 class PasswordResetRequestView(APIView):
     permission_classes = [permissions.AllowAny]
 
@@ -171,6 +165,13 @@ class PasswordResetRequestView(APIView):
         return Response({'detail': 'Si cet email existe, un lien de réinitialisation a été envoyé.'})
 
 
+@extend_schema(
+    request=inline_serializer(name='PasswordResetConfirm', fields={
+        'token': drf_serializers.UUIDField(),
+        'new_password': drf_serializers.CharField(),
+    }),
+    responses=_detail_schema,
+)
 class PasswordResetConfirmView(APIView):
     permission_classes = [permissions.AllowAny]
 

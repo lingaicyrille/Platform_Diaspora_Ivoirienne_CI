@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from .models import Group, Membership, Post, Comment, Reaction
 
@@ -21,9 +22,11 @@ class GroupSerializer(serializers.ModelSerializer):
             'created_at', 'updated_at',
         ]
 
+    @extend_schema_field(serializers.IntegerField())
     def get_member_count(self, obj):
         return obj.memberships.count()
 
+    @extend_schema_field(serializers.BooleanField())
     def get_is_member(self, obj):
         request = self.context.get('request')
         if request and request.user and request.user.is_authenticated:
@@ -40,14 +43,14 @@ class MembershipSerializer(serializers.ModelSerializer):
         fields = ['id', 'user', 'group', 'role', 'joined_at']
 
 
-class AuthorSerializer(serializers.Serializer):
+class PostAuthorSerializer(serializers.Serializer):
     id = serializers.IntegerField(read_only=True)
     first_name = serializers.CharField(read_only=True)
     last_name = serializers.CharField(read_only=True)
 
 
 class PostSerializer(serializers.ModelSerializer):
-    author = AuthorSerializer(read_only=True)
+    author = PostAuthorSerializer(read_only=True)
     comment_count = serializers.SerializerMethodField()
     reaction_count = serializers.SerializerMethodField()
 
@@ -59,15 +62,17 @@ class PostSerializer(serializers.ModelSerializer):
             'created_at', 'updated_at',
         ]
 
+    @extend_schema_field(serializers.IntegerField())
     def get_comment_count(self, obj):
         return obj.comments.count()
 
+    @extend_schema_field(serializers.IntegerField())
     def get_reaction_count(self, obj):
         return obj.reactions.count()
 
 
 class CommentSerializer(serializers.ModelSerializer):
-    author = AuthorSerializer(read_only=True)
+    author = PostAuthorSerializer(read_only=True)
 
     class Meta:
         model = Comment

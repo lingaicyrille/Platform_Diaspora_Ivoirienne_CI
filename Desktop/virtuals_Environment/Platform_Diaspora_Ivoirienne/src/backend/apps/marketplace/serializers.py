@@ -1,5 +1,5 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
-
 from .models import Listing, Offer
 
 
@@ -22,6 +22,7 @@ class ListingSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'seller', 'created_at', 'updated_at']
 
+    @extend_schema_field(serializers.IntegerField())
     def get_offer_count(self, obj):
         return obj.offers.count()
 

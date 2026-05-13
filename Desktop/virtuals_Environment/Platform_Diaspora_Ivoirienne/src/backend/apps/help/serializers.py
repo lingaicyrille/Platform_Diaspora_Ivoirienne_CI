@@ -1,5 +1,12 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from .models import HelpRequest, HelpOffer
+
+
+class UserBriefSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    first_name = serializers.CharField()
+    last_name = serializers.CharField()
 
 
 class HelpOfferSerializer(serializers.ModelSerializer):
@@ -10,6 +17,7 @@ class HelpOfferSerializer(serializers.ModelSerializer):
         fields = ['id', 'helper', 'message', 'created_at']
         read_only_fields = ['id', 'helper', 'created_at']
 
+    @extend_schema_field(UserBriefSerializer)
     def get_helper(self, obj):
         return {
             'id': obj.helper.id,
@@ -32,6 +40,7 @@ class HelpRequestSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'requester', 'created_at', 'updated_at']
 
+    @extend_schema_field(UserBriefSerializer)
     def get_requester(self, obj):
         return {
             'id': obj.requester.id,
@@ -39,5 +48,6 @@ class HelpRequestSerializer(serializers.ModelSerializer):
             'last_name': obj.requester.last_name,
         }
 
+    @extend_schema_field(serializers.IntegerField())
     def get_offer_count(self, obj):
         return obj.offers.count()

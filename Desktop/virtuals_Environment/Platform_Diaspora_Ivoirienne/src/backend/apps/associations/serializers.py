@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from .models import Association, AssociationMember
 
@@ -24,26 +25,16 @@ class AssociationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Association
         fields = [
-            'id',
-            'name',
-            'description',
-            'category',
-            'country',
-            'city',
-            'logo',
-            'website',
-            'contact_email',
-            'is_verified',
-            'created_by',
-            'created_at',
-            'updated_at',
-            'member_count',
-            'is_member',
+            'id', 'name', 'description', 'category', 'country', 'city',
+            'logo', 'website', 'contact_email', 'is_verified', 'created_by',
+            'created_at', 'updated_at', 'member_count', 'is_member',
         ]
 
+    @extend_schema_field(serializers.IntegerField())
     def get_member_count(self, obj):
         return obj.members.count()
 
+    @extend_schema_field(serializers.BooleanField())
     def get_is_member(self, obj):
         request = self.context.get('request')
         if request and request.user and request.user.is_authenticated:

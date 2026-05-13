@@ -181,6 +181,23 @@ SPECTACULAR_SETTINGS = {
     'TITLE': 'Platform Diaspora Ivoirienne API',
     'DESCRIPTION': 'API for the Ivorian Diaspora Platform',
     'VERSION': '1.0.0',
+    'ENUM_NAME_OVERRIDES': {
+        'EventCategoryEnum': 'apps.events.models.EventCategory',
+        'RSVPStatusEnum': 'apps.events.models.RSVPStatus',
+        'HelpCategoryEnum': 'apps.help.models.HelpCategory',
+        'HelpUrgencyEnum': 'apps.help.models.HelpUrgency',
+        'HelpStatusEnum': 'apps.help.models.HelpStatus',
+        'TontineStatusEnum': 'apps.tontine.models.TontineStatus',
+        'TontineFrequencyEnum': 'apps.tontine.models.TontineFrequency',
+        'RoundStatusEnum': 'apps.tontine.models.RoundStatus',
+        'FundStatusEnum': 'apps.solidarity.models.FundStatus',
+        'FundCategoryEnum': 'apps.solidarity.models.FundCategory',
+        'RequestStatusEnum': 'apps.mentorship.models.RequestStatus',
+        'MentorshipAreaEnum': 'apps.mentorship.models.MentorshipArea',
+        'NotificationTypeEnum': 'apps.notifications.models.NotificationType',
+        'NewsCategoryEnum': 'apps.news.models.ArticleCategory',
+        'AdPlacementEnum': 'apps.ads.models.AdPlacement',
+    },
 }
 
 # ─── Email ────────────────────────────────────────────────

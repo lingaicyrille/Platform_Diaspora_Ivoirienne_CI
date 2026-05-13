@@ -105,7 +105,7 @@ describe('RegisterPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /Créer mon compte/ }))
     await waitFor(() => {
       expect(mockedPost).toHaveBeenCalledWith(
-        '/users/register/',
+        '/api/users/register/',
         expect.objectContaining({ email: 'test@example.com', first_name: 'Kouamé', last_name: 'Diallo' }),
       )
       expect(pushMock).toHaveBeenCalledWith('/auth/login?registered=1')
