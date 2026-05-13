@@ -16,6 +16,12 @@ venv/
 # Django
 staticfiles/
 media/
+.coverage
+htmlcov/
+coverage.xml
+
+# TypeScript
+*.tsbuildinfo
 
 # Node
 node_modules/
